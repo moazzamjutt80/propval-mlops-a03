@@ -1,0 +1,9 @@
+services:
+  scheduler:
+    volumes:
+      - ./data:/usr/local/airflow/data:rw
+      - ./artifacts:/usr/local/airflow/artifacts:rw
+  api-server:
+    volumes:
+      - ./data:/usr/local/airflow/data:rw
+      - ./artifacts:/usr/local/airflow/artifacts:rw

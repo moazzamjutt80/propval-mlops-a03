@@ -1,0 +1,35 @@
+# Secrets & credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Data CSVs & generated model/prediction artifacts
+data/*.csv
+data/**/*.csv
+!data/.gitkeep
+artifacts/*
+!artifacts/.gitkeep
+*.joblib
+*.tar.gz
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.venv/
+venv/
+
+# Astro / Airflow local state
+.astro/
+airflow_settings.yaml
+airflow.db
+logs/
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

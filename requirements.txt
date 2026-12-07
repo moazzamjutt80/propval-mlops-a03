@@ -1,0 +1,7 @@
+# PropVal Analytics — Milestone 1 Dependencies (Pinned for Python 3.14 / Astro Runtime 3.4-1)
+# Add Milestone 2 (FastAPI, Uvicorn, Pydantic, Streamlit/Gradio, httpx)
+# and Milestone 3 (boto3) pinned dependencies here as you build each layer.
+numpy==2.4.0
+pandas==3.0.6
+scikit-learn==1.9.1
+joblib==1.6.0
