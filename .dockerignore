@@ -1,9 +1,39 @@
-astro
+# Version control & local secrets
 .git
+.gitignore
 .env
+.env.*
+*.pem
+*.key
+
+# Airflow / Astro & non-backend directories
+.astro
+dags
+data
+docs
+frontend
+client
+aws
+plugins
+tests
+logs
+packages.txt
 airflow_settings.yaml
-logs/
-.venv
 airflow.db
 airflow.cfg
-.astro/standalone/
+docker-compose.override.yml
+README.md
+
+# Non-champion artifacts
+artifacts/archive
+artifacts/predictions
+artifacts/staging
+artifacts/prediction_log.jsonl
+
+# Python caches & virtual environments
+__pycache__
+*.py[cod]
+*$py.class
+.pytest_cache
+.venv
+venv

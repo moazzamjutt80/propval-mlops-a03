@@ -1,25 +1,25 @@
 # propval-mlops-a03
 
-PropVal Analytics — End-to-End MLOps system for California Housing valuation using Apache Airflow (Astronomer Astro), FastAPI, and AWS Free Tier.
+PropVal Analytics — End-to-End MLOps system for California Housing valuation using Apache Airflow (Astronomer Astro), FastAPI, Streamlit, Docker, and AWS Free Tier.
+
+## Repository Structure
+- `dags/`: Airflow 3 TaskFlow DAGs (`retrain_and_promote_pipeline.py`, `batch_scoring_pipeline.py`)
+- `include/ml/`: Data partitioning, validation/preprocessing, training, and evaluation modules
+- `app/`: Production FastAPI backend (`main.py`, `schemas.py`)
+- `frontend/`: Slim HTTP-only Streamlit web card (`app.py`)
+- `client/`: Automated endpoint verification suite (`test_client.py`)
+- `Dockerfile` & `.dockerignore`: Lean non-root `python:3.11-slim` backend container
+- `.env.example`: Environment variable configuration template
+
+---
 
 ## Milestone 1: Workflow Orchestration (Apache Airflow with Astro)
 
-### Prerequisites
-- Python 3.11+ (tested with Python 3.14 and Astro Runtime `3.4-1`)
-- Docker Desktop (WSL 2 backend on Windows) or Docker Engine on Linux
-- Astronomer Astro CLI (`astro`)
-
-### 1. Install Local Dependencies & Generate Dataset Splits
+### 1. Install Dependencies & Generate Dataset Splits
 ```bash
 pip install -r requirements.txt
 python include/ml/load_data.py --output-dir data --seed 42
 ```
-
-This creates four deterministic (`random_state=42`) CSV partitions in `data/`:
-- `data/baseline_train.csv` (12,384 rows, 60%)
-- `data/new_batch.csv` (4,128 rows, 20%)
-- `data/eval_holdout.csv` (2,064 rows, 10%)
-- `data/incoming_scoring.csv` (2,064 rows, 10%, features only)
 
 ### 2. Train & Evaluate Baseline Champion v1.0.0 (Ridge)
 ```bash
@@ -39,29 +39,57 @@ python include/ml/evaluate.py \
 ```
 
 ### 3. Validate & Launch Local Apache Airflow (Astro Runtime 3)
+*(Note: The Astro Runtime 3 `Dockerfile` is in the Milestone 1 commit; from Milestone 2 onward, `Dockerfile` packages the FastAPI backend.)*
 ```bash
 astro dev parse
 astro dev pytest
 astro dev start
 ```
 
-Open the Airflow 3 UI at `http://localhost:8080` (default credentials: `admin` / `admin`):
-1. Unpause and trigger **`retrain_and_promote_pipeline`** (`@daily`):
-   - Merges & validates `baseline_train.csv` + `new_batch.csv`
-   - Trains `RandomForestRegressor` (Model A) and `HistGradientBoostingRegressor` (Model B) in parallel (`random_state=42`)
-   - Evaluates both on `data/eval_holdout.csv`
-   - Branches via `@task.branch`: promotes `HistGradientBoostingRegressor` to `v2.0.0` (`R² >= 0.78` and `ΔR² >= 0.005`), archiving `v1.0.0` into `artifacts/archive/v1.0.0/`
-   - Runs `log_pipeline_summary` (`TriggerRule.NONE_FAILED_MIN_ONE_SUCCESS`)
-2. Unpause and trigger **`batch_scoring_pipeline`** (`0 */6 * * *`):
-   - Validates active champion model, metadata, and `data/incoming_scoring.csv`
-   - Generates predictions and fans out to write `artifacts/predictions/batch_<run_id>.csv` and `artifacts/batch_stats.json`
-3. Controlled Failure & Retry Recovery Test (DAG 2):
-   - Temporarily rename `data/incoming_scoring.csv` to `data/incoming_scoring.csv.bak`
-   - Trigger `batch_scoring_pipeline` and observe the 2 automatic retries failing in `check_inputs_and_model`
-   - Restore `data/incoming_scoring.csv.bak` back to `data/incoming_scoring.csv`
-   - Trigger a clean recovery run and confirm all tasks succeed
+Open `http://localhost:8080` (`admin` / `admin`):
+1. Trigger `retrain_and_promote_pipeline` (`@daily`) to promote `HistGradientBoostingRegressor` to `v2.0.0` and archive `v1.0.0` in `artifacts/archive/v1.0.0/`.
+2. Trigger `batch_scoring_pipeline` (`0 */6 * * *`) to generate `artifacts/predictions/batch_<run_id>.csv` and `artifacts/batch_stats.json`.
+3. Stop Airflow with `astro dev stop`.
 
-Stop the Airflow stack when finished:
+---
+
+## Milestone 2: Local Model Serving, Slim Frontend & Containerization
+
+### 1. Configure Environment Variables (Optional)
 ```bash
-astro dev stop
+cp .env.example .env
+```
+Defaults work out of the box (`INFERENCE_MODE=local`, `MODEL_PATH=artifacts/champion/model.joblib`, `METADATA_PATH=artifacts/champion/metrics.json`, `API_BASE_URL=http://127.0.0.1:8000`).
+
+### 2. Launch FastAPI Backend Locally
+```bash
+uvicorn app.main:app --host 0.0.0.0 --port 8000
+```
+- Swagger UI: `http://127.0.0.1:8000/docs`
+- Health check: `http://127.0.0.1:8000/health`
+
+### 3. Launch Slim Streamlit Frontend (Second Terminal)
+```bash
+streamlit run frontend/app.py --server.port 8501
+```
+Open `http://localhost:8501`. The frontend communicates strictly over HTTP with `API_BASE_URL` and never imports `joblib`.
+
+### 4. Run Automated Verification Client
+```bash
+python client/test_client.py --base-url http://127.0.0.1:8000
+```
+
+### 5. Sample Payload Generator & Quick `curl` Check
+```bash
+python -c "from sklearn.datasets import fetch_california_housing; import json; d=fetch_california_housing(); print(json.dumps(dict(zip(d.feature_names, map(float, d.data[0])))))"
+```
+
+### 6. Build & Verify Lean Non-Root Docker Container Locally
+```bash
+docker build -t propval-api:2.0.0 .
+docker run --rm -p 8000:8000 propval-api:2.0.0
+```
+In another terminal, verify the running container:
+```bash
+python client/test_client.py --base-url http://127.0.0.1:8000
 ```

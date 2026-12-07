@@ -1,7 +1,17 @@
-# PropVal Analytics — Milestone 1 Dependencies (Pinned for Python 3.14 / Astro Runtime 3.4-1)
-# Add Milestone 2 (FastAPI, Uvicorn, Pydantic, Streamlit/Gradio, httpx)
-# and Milestone 3 (boto3) pinned dependencies here as you build each layer.
+# PropVal Analytics — Pinned Dependencies (Python 3.11+ / 3.14)
+# Milestone 1: Core ML & Data Processing
 numpy==2.4.0
 pandas==3.0.6
 scikit-learn==1.9.1
 joblib==1.6.0
+
+# Milestone 2: FastAPI Serving, Slim Streamlit Frontend, Test Client & Env Config
+fastapi==0.141.1
+uvicorn==0.53.0
+pydantic==2.13.5
+httpx==0.28.1
+streamlit==1.68.0
+python-dotenv==1.2.3
+
+# Milestone 2/3: SageMaker Runtime Toggle Support
+boto3==1.44.19
